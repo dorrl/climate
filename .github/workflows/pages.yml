@@ -1,0 +1,57 @@
+name: Deploy Climate Atlas to GitHub Pages
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Verify website files
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          site = Path("site")
+          data = site / "data"
+          manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
+          files = [site / name for name in (
+              "index.html", "styles.css", "atlas.js", "layers.js", "projection.js",
+              "fonts/PretendardVariable.woff2", "data/land.geojson", "data/borders.geojson",
+          )]
+          files.extend(data / f"{year}.bin.gz"
+                       for year in range(manifest["startYear"], manifest["endYear"] + 1))
+          missing = [str(path) for path in files if not path.is_file()]
+          if missing:
+              raise SystemExit("Missing website files:\n" + "\n".join(missing))
+          print(f"Verified {len(files)} website files and the data manifest.")
+          PY
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

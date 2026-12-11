@@ -1,0 +1,13 @@
+{
+  "name": "climate-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python -m http.server 8000 --bind 127.0.0.1 --directory site",
+    "collect": "node scripts/collect-nasa.mjs"
+  },
+  "devDependencies": {
+    "numcodecs": "0.3.2"
+  }
+}
